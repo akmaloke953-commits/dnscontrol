@@ -31,3 +31,18 @@ jobs:
           fi
 
           echo "cPanel API authentication successful"
+
+      - name: Check Available DNS API
+        continue-on-error: true
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          RESPONSE=$(curl -fsS \
+            -H "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "${CPANEL_HOST}/json-api/cpanel")
+
+          echo "$RESPONSE" | jq .
