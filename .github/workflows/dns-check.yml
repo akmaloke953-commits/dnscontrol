@@ -17,9 +17,17 @@ jobs:
         run: |
           set -euo pipefail
 
-          RESPONSE=$(curl --fail --silent --show-error \
-            --get \
+          RESPONSE=$(curl -fsS \
             -H "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "${CPANEL_HOST}/execute/ZoneEdit/fetchzones")
+            "${CPANEL_HOST}/execute/DomainInfo/list_domains")
 
-          echo "$RESPONSE" | jq '{status: .status, errors: .errors}'
+          echo "$RESPONSE" | jq .
+
+          STATUS=$(echo "$RESPONSE" | jq -r '.result.status // .status // 0')
+
+          if [ "$STATUS" != "1" ]; then
+            echo "cPanel API returned an error"
+            exit 1
+          fi
+
+          echo "cPanel API authentication successful"
