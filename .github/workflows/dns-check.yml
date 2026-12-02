@@ -1,0 +1,25 @@
+
+name: Check cPanel DNS Connection
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check cPanel API
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          RESPONSE=$(curl --fail --silent --show-error \
+            --get \
+            -H "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "${CPANEL_HOST}/execute/ZoneEdit/fetchzones")
+
+          echo "$RESPONSE" | jq '{status: .status, errors: .errors}'
