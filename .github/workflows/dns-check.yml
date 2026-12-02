@@ -1,15 +1,5 @@
 
-name: Check cPanel DNS Connection
-
-on:
-  workflow_dispatch:
-
-jobs:
-  check:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check cPanel API
+      - name: Read DNS Zone (Read Only)
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
@@ -17,32 +7,23 @@ jobs:
         run: |
           set -euo pipefail
 
-          RESPONSE=$(curl -fsS \
+          RESPONSE=$(curl -fsS --get \
             -H "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "${CPANEL_HOST}/execute/DomainInfo/list_domains")
+            "${CPANEL_HOST}/json-api/cpanel" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=ZoneEdit" \
+            --data-urlencode "cpanel_jsonapi_func=fetchzone" \
+            --data-urlencode "domain=mods-ratapps.sch.id")
 
           echo "$RESPONSE" | jq .
 
-          STATUS=$(echo "$RESPONSE" | jq -r '.result.status // .status // 0')
+          STATUS=$(echo "$RESPONSE" | jq -r \
+            '.cpanelresult.data[0].result // .cpanelresult.event.result // 0')
 
           if [ "$STATUS" != "1" ]; then
-            echo "cPanel API returned an error"
+            echo "DNS Zone read failed"
             exit 1
           fi
 
-          echo "cPanel API authentication successful"
-
-      - name: Check Available DNS API
-        continue-on-error: true
-        env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          RESPONSE=$(curl -fsS \
-            -H "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "${CPANEL_HOST}/json-api/cpanel")
-
-          echo "$RESPONSE" | jq .
+          echo "DNS Zone read successful"
